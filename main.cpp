@@ -1,5 +1,4 @@
 #include <algorithm>
-#include <chrono>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -40,6 +39,8 @@ public:
         normalize();
     }
 
+
+    // Toán tử cộng: a + b
     friend BigInt operator+(const BigInt& left, const BigInt& right) {
         if (left.negative_ == right.negative_) {
             BigInt result = addAbsolute(left, right);
@@ -65,6 +66,7 @@ public:
         return result;
     }
 
+    // Toán tử trừ: a - b
     friend BigInt operator-(const BigInt& left, const BigInt& right) {
         BigInt opposite = right;
         if (!opposite.isZero()) {
@@ -73,6 +75,8 @@ public:
         return left + opposite;
     }
 
+
+    // Toán tử nhân: a * b
     friend BigInt operator*(const BigInt& left, const BigInt& right) {
         BigInt result = multiplyAbsoluteKaratsuba(left, right);
         result.negative_ = left.negative_ != right.negative_;
@@ -80,41 +84,16 @@ public:
         return result;
     }
 
+
+    // Toán tử chia: a / b
     friend BigInt operator/(const BigInt& left, const BigInt& right) {
         return divmod(left, right).first;
     }
 
+
+     // Toán tử chia lấy dư: a % b
     friend BigInt operator%(const BigInt& left, const BigInt& right) {
         return divmod(left, right).second;
-    }
-
-    friend bool operator==(const BigInt& left, const BigInt& right) {
-        return left.negative_ == right.negative_ &&
-               left.digits_ == right.digits_;
-    }
-
-    friend bool operator!=(const BigInt& left, const BigInt& right) {
-        return !(left == right);
-    }
-
-    friend bool operator<(const BigInt& left, const BigInt& right) {
-        if (left.negative_ != right.negative_) {
-            return left.negative_;
-        }
-        const int comparison = compareAbsolute(left, right);
-        return left.negative_ ? comparison > 0 : comparison < 0;
-    }
-
-    friend bool operator>(const BigInt& left, const BigInt& right) {
-        return right < left;
-    }
-
-    friend bool operator<=(const BigInt& left, const BigInt& right) {
-        return !(right < left);
-    }
-
-    friend bool operator>=(const BigInt& left, const BigInt& right) {
-        return !(left < right);
     }
 
     friend std::ostream& operator<<(std::ostream& output, const BigInt& value) {
@@ -128,7 +107,7 @@ public:
         }
         return output;
     }
-
+    
     static BigInt power(BigInt base, BigInt exponent) {
         if (exponent.negative_) {
             throw std::invalid_argument("So mu phai khong am.");
@@ -145,57 +124,6 @@ public:
             }
         }
         return result;
-    }
-
-    static BigInt modularPower(BigInt base, BigInt exponent,
-                               const BigInt& modulus) {
-        if (exponent.negative_) {
-            throw std::invalid_argument("So mu phai khong am.");
-        }
-        if (modulus.negative_ || modulus.isZero()) {
-            throw std::invalid_argument("So modulo phai la so nguyen duong.");
-        }
-
-        base = base % modulus;
-        if (base.negative_) {
-            base = base + modulus;
-        }
-        BigInt result = BigInt("1") % modulus;
-        while (!exponent.isZero()) {
-            if (exponent.isOdd()) {
-                result = (result * base) % modulus;
-            }
-            exponent.divideBySmall(2);
-            if (!exponent.isZero()) {
-                base = (base * base) % modulus;
-            }
-        }
-        return result;
-    }
-
-    static std::pair<double, double> benchmarkMultiplication(
-        const BigInt& left, const BigInt& right) {
-        const auto schoolStart = std::chrono::steady_clock::now();
-        const BigInt schoolResult = multiplyAbsoluteSchoolbook(left, right);
-        const auto schoolEnd = std::chrono::steady_clock::now();
-
-        const auto karatsubaStart = std::chrono::steady_clock::now();
-        const BigInt karatsubaResult = multiplyAbsoluteKaratsuba(left, right);
-        const auto karatsubaEnd = std::chrono::steady_clock::now();
-
-        if (schoolResult != karatsubaResult) {
-            throw std::runtime_error(
-                "Hai thuat toan nhan cho ket qua khong khop.");
-        }
-
-        const double schoolMilliseconds =
-            std::chrono::duration<double, std::milli>(schoolEnd - schoolStart)
-                .count();
-        const double karatsubaMilliseconds =
-            std::chrono::duration<double, std::milli>(
-                karatsubaEnd - karatsubaStart)
-                .count();
-        return {schoolMilliseconds, karatsubaMilliseconds};
     }
 
 private:
@@ -454,22 +382,12 @@ private:
     }
 };
 
-static std::string makeBenchmarkNumber(std::size_t digitCount, int seed) {
-    std::string value(digitCount, '0');
-    value[0] = static_cast<char>('1' + seed % 9);
-    for (std::size_t i = 1; i < digitCount; ++i) {
-        value[i] = static_cast<char>('0' + (i * 7 + seed * 3) % 10);
-    }
-    return value;
-}
-
 int main() {
     std::cout << "Chuong trinh xu ly so nguyen lon\n";
 
     while (true) {
         std::cout << "\n1. Cong\n2. Tru\n3. Nhan\n4. Chia\n5. Chia lay du"
-                     "\n6. Luy thua\n7. Luy thua modulo\n8. So sanh"
-                     "\n9. So sanh toc do nhan\n0. Thoat\nChon: ";
+                     "\n6. Luy thua\n0. Thoat\nChon: ";
         int choice;
         if (!(std::cin >> choice)) {
             std::cerr << "Lua chon khong hop le.\n";
@@ -478,32 +396,12 @@ int main() {
         if (choice == 0) {
             break;
         }
-        if (choice < 1 || choice > 9) {
-            std::cout << "Vui long chon tu 0 den 9.\n";
+        if (choice < 1 || choice > 6) {
+            std::cout << "Vui long chon tu 0 den 6.\n";
             continue;
         }
 
         try {
-            if (choice == 9) {
-                int digitCount;
-                std::cout << "Nhap so chu so can kiem thu (1-20000): ";
-                if (!(std::cin >> digitCount)) {
-                    std::cerr << "Khong doc duoc so chu so.\n";
-                    return 1;
-                }
-                if (digitCount < 1 || digitCount > 20000) {
-                    throw std::invalid_argument(
-                        "So chu so kiem thu phai tu 1 den 20000.");
-                }
-                const BigInt a(makeBenchmarkNumber(digitCount, 1));
-                const BigInt b(makeBenchmarkNumber(digitCount, 2));
-                const std::pair<double, double> times =
-                    BigInt::benchmarkMultiplication(a, b);
-                std::cout << "Nhan thong thuong: " << times.first << " ms\n"
-                          << "Karatsuba: " << times.second << " ms\n";
-                continue;
-            }
-
             std::string first, second;
             std::cout << "Nhap so thu nhat: ";
             if (!(std::cin >> first)) {
@@ -530,26 +428,8 @@ int main() {
                 std::cout << "Ket qua: " << a % b << '\n';
             } else if (choice == 6) {
                 std::cout << "Ket qua: " << BigInt::power(a, b) << '\n';
-            } else if (choice == 7) {
-                std::string modulus;
-                std::cout << "Nhap so modulo: ";
-                if (!(std::cin >> modulus)) {
-                    std::cerr << "Khong doc duoc so modulo.\n";
-                    return 1;
-                }
-                std::cout << "Ket qua: "
-                          << BigInt::modularPower(a, b, BigInt(modulus))
-                          << '\n';
-            } else {
-                std::cout << "Hai so "
-                          << (a == b ? "bang nhau" : "khac nhau")
-                          << ".\n"
-                          << "a < b: " << (a < b ? "dung" : "sai") << '\n'
-                          << "a > b: " << (a > b ? "dung" : "sai") << '\n';
             }
         } catch (const std::invalid_argument& error) {
-            std::cout << "Loi: " << error.what() << '\n';
-        } catch (const std::runtime_error& error) {
             std::cout << "Loi: " << error.what() << '\n';
         }
     }
